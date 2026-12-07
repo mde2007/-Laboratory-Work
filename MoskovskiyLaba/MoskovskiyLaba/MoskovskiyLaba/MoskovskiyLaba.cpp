@@ -18,6 +18,8 @@ void launching()
     cout << "5 - Save to file\n";
     cout << "6 - Download from file\n";
     cout << "7 - Connect CS with pipe\n";
+    cout << "8 - Topological sort\n";
+    cout << "9 - Disconnect pipe\n";
     cout << "0 - Exit\n";
 }
 
@@ -34,7 +36,7 @@ int main()
     while (true)
     {
         launching();
-        int choice = inputInt(cin, "Enter a number to execute a command: ", 0, 7);
+        int choice = inputInt(cin, "Enter a number to execute a command: ", 0, 9);
 
         switch (choice)
         {
@@ -60,6 +62,12 @@ int main()
             break;
         case 7:
             network.connect();
+            break;
+        case 8:
+            network.topologicalSort();
+            break;
+        case 9:
+            network.disconnect();
             break;
         }
     }

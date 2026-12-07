@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <map>
+#include <queue>
+#include <functional>
 
 using namespace std;
 
@@ -212,9 +215,21 @@ void GasNetwork::deletePipe(int id)
 void GasNetwork::deleteCS(int id)
 {
     if (stations.erase(id) == 0)
+    {
         cout << "CS with id " << id << " not found.\n";
-    else
-        cout << "CS with id " << id << " deleted.\n";
+        return;
+    }
+
+    // Трубы, подключённые к удалённой КС, отключаем от сети
+    for (auto& [pid, p] : pipes)
+    {
+        if (p.isConnected() && (p.getStartCS() == id || p.getEndCS() == id))
+        {
+            p.disconnect();
+            cout << "Pipe " << pid << " was disconnected.\n";
+        }
+    }
+    cout << "CS with id " << id << " deleted.\n";
 }
 
 vector<int> GasNetwork::searchPipesByRepair() const
@@ -450,13 +465,118 @@ void GasNetwork::connect()
     int diameter = inputDiameter(cin, "Enter the pipeline diameter (500, 700, 1000, 1400): ");
 
     int pipeId = findFreePipe(diameter);
-    if (pipeId == 0)
+    if (pipeId != 0)
     {
-        cout << "No free pipe with diameter " << diameter
-            << ". Add a pipe first (menu 1).\n\n";
+        pipes.at(pipeId).connect(from, to);
+        cout << "\nPipe " << pipeId << " connects CS " << from << " -> CS " << to << ".\n\n";
         return;
     }
 
-    pipes.at(pipeId).connect(from, to);
-    cout << "\nPipe " << pipeId << " connects CS " << from << " -> CS " << to << ".\n\n";
-}   
+    // Свободной трубы нет - создаём новую с нужным диаметром
+    cout << "No free pipe with diameter " << diameter << ". Creating a new pipe.\n";
+    Pipe p;
+    p.inputWithDiameter(cin, diameter);
+    p.connect(from, to);
+    int newId = p.getId();
+    pipes.emplace(newId, p);
+    cout << "Pipe " << newId << " created and connects CS " << from << " -> CS " << to << ".\n\n";
+}
+
+void GasNetwork::topologicalSort() const
+{
+    cout << "\n";
+    if (stations.empty())
+    {
+        cout << "You haven't created a single Compression station.\n\n";
+        return;
+    }
+
+    map<int, int> inDegree;                 // map - чтобы порядок был по возрастанию id
+    map<int, vector<int>> adj;
+    for (const auto& [id, s] : stations)
+        inDegree[id] = 0;
+
+    bool hasEdges = false;
+    for (const auto& [id, p] : pipes)
+    {
+        if (!p.isConnected()) continue;
+        adj[p.getStartCS()].push_back(p.getEndCS());
+        ++inDegree[p.getEndCS()];
+        hasEdges = true;
+    }
+
+    if (!hasEdges)
+    {
+        cout << "There are no connections in the network.\n\n";
+        return;
+    }
+
+    // Алгоритм Кана
+    priority_queue<int, vector<int>, greater<int>> q;
+    for (const auto& [id, deg] : inDegree)
+        if (deg == 0)
+            q.push(id);
+
+    vector<int> order;
+    while (!q.empty())
+    {
+        int v = q.top();
+        q.pop();
+        order.push_back(v);
+        for (int to : adj[v])
+            if (--inDegree[to] == 0)
+                q.push(to);
+    }
+
+    if (order.size() != stations.size())
+    {
+        cout << "The network contains a cycle, topological sort is impossible.\n\n";
+        return;
+    }
+
+    cout << "Topological order of CS:\n";
+    for (size_t i = 0; i < order.size(); ++i)
+        cout << order[i] << (i + 1 < order.size() ? " -> " : "\n");
+    cout << "\n";
+}
+
+void GasNetwork::disconnect()
+{
+    cout << "\n";
+
+    vector<int> connected = findByFilter(pipes, [](const Pipe& p) {
+        return p.isConnected();
+        });
+
+    if (connected.empty())
+    {
+        cout << "There are no connected pipes.\n\n";
+        return;
+    }
+
+    cout << "Connected pipes:\n";
+    for (int id : connected)
+    {
+        const Pipe& p = pipes.at(id);
+        cout << "Pipe " << id << " (" << p.getName() << "): CS "
+            << p.getStartCS() << " -> CS " << p.getEndCS() << "\n";
+    }
+    cout << "\n";
+
+    int id = inputInt(cin, "Enter the id of the pipe to disconnect: ", 1, Pipe::getMaxID());
+
+    auto it = pipes.find(id);
+    if (it == pipes.end())
+    {
+        cout << "Pipe with id " << id << " not found.\n\n";
+        return;
+    }
+    if (!it->second.isConnected())
+    {
+        cout << "Pipe " << id << " is not connected.\n\n";
+        return;
+    }
+
+    it->second.disconnect();
+    cout << "Pipe " << id << " was disconnected.\n\n";
+}

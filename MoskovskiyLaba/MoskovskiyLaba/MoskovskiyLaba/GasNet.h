@@ -19,7 +19,6 @@ class GasNetwork
     template<typename Obj>
     static std::vector<int> searchByName(const std::unordered_map<int, Obj>& items);
 
-
     std::vector<int> searchPipesByRepair() const;
     std::vector<int> searchCSByActivePercent() const;
     std::vector<int> findPipes() const;
@@ -44,4 +43,6 @@ public:
     void save() const;
     void load();
     void connect();
+    void disconnect();
+    void topologicalSort() const;
 };

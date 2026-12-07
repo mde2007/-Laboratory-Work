@@ -14,7 +14,7 @@ class Pipe
     int diameter = 0;
     bool   working = true;
 
-    int startCS = 0;         
+    int startCS = 0;
     int endCS = 0;
 
 public:
@@ -37,6 +37,8 @@ public:
     bool isConnected() const;
     void connect(int from, int to);
     void disconnect();
+
+    void inputWithDiameter(std::istream& in, int diam);
 
     friend std::ostream& operator<<(std::ostream& out, const Pipe& p);
     friend std::istream& operator>>(std::istream& in, Pipe& p);

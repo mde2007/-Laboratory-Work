@@ -24,6 +24,16 @@ bool Pipe::isConnected() const { return startCS != 0 && endCS != 0; }
 void Pipe::connect(int from, int to) { startCS = from; endCS = to; }
 void Pipe::disconnect() { startCS = 0; endCS = 0; }
 
+void Pipe::inputWithDiameter(std::istream& in, int diam)
+{
+    std::cout << "\n";
+    name = inputName(in, "Enter the pipeline Name: ");
+    length = inputPositiveDouble(in, "Enter the pipeline length in km: ");
+    diameter = diam;
+    working = inputNumber<int>(in, "Select the pipeline status, where 1 - working, 0 - broken: ", 0, 1) == 1;
+    std::cout << "\n";
+}
+
 std::ostream& operator<<(std::ostream& out, const Pipe& p)
 {
     out << "The pipeline:" << std::endl;
@@ -31,7 +41,7 @@ std::ostream& operator<<(std::ostream& out, const Pipe& p)
     out << "Name:     " << p.name << std::endl;
     out << "Length:   " << p.length << " km" << std::endl;
     out << "Diameter: " << p.diameter << " mm" << std::endl;
-    out << "Status:   " << (p.working ? "working" : "broken") << std::endl << std::endl;
+    out << "Status:   " << (p.working ? "working" : "broken") << std::endl;
     if (p.isConnected())
         out << "Connected: CS " << p.startCS << " -> CS " << p.endCS << std::endl;
     else
@@ -58,9 +68,7 @@ std::ofstream& operator<<(std::ofstream& out, const Pipe& p)
         << p.name << "\n"
         << p.length << "\n"
         << p.diameter << "\n"
-        << p.working << "\n"
-        << p.startCS << "\n"
-        << p.endCS << "\n";
+        << p.working << "\n";
     return out;
 }
 
@@ -79,11 +87,8 @@ std::ifstream& operator>>(std::ifstream& in, Pipe& p)
     if (!std::getline(in, line)) return in;
     p.working = (std::stoi(line) != 0);
 
-    if (!std::getline(in, line)) return in;
-    p.startCS = std::stoi(line);
-
-    if (!std::getline(in, line)) return in;
-    p.endCS = std::stoi(line);
+    p.startCS = 0;
+    p.endCS = 0;
 
     return in;
 }
