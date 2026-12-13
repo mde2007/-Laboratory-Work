@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <map>
 #include <queue>
+#include <limits>
 #include <functional>
 
 using namespace std;
@@ -493,6 +494,7 @@ Graph GasNetwork::buildGraph() const
     {
         if (!p.isConnected()) continue;
         g.adj[p.getStartCS()].push_back(p.getEndCS());
+        g.capacity[p.getStartCS()][p.getEndCS()] += p.getCapacity();  
         ++g.inDegree[p.getEndCS()];
         g.hasEdges = true;
     }
@@ -543,6 +545,80 @@ void GasNetwork::topologicalSort() const
     for (size_t i = 0; i < order.size(); ++i)
         cout << order[i] << (i + 1 < order.size() ? " -> " : "\n");
     cout << "\n";
+}
+
+static int edmondsKarp(map<int, map<int, int>> res, int source, int sink)
+{
+    vector<pair<int, int>> edges;
+    for (const auto& [u, row] : res)
+        for (const auto& [v, c] : row)
+            edges.emplace_back(u, v);
+    for (const auto& [u, v] : edges)
+        res[v][u];
+
+    int flow = 0;
+    while (true)
+    {
+        map<int, int> parent;
+        parent[source] = source;
+        queue<int> q;
+        q.push(source);
+
+        while (!q.empty() && !parent.count(sink))
+        {
+            int u = q.front();
+            q.pop();
+            for (const auto& [v, c] : res[u])
+                if (c > 0 && !parent.count(v))
+                {
+                    parent[v] = u;
+                    q.push(v);
+                }
+        }
+
+        if (!parent.count(sink))
+            break;                       
+
+        int push = numeric_limits<int>::max();
+        for (int v = sink; v != source; v = parent.at(v))
+            push = min(push, res[parent.at(v)][v]);
+
+        for (int v = sink; v != source; v = parent.at(v))
+        {
+            res[parent.at(v)][v] -= push;
+            res[v][parent.at(v)] += push;
+        }
+        flow += push;
+    }
+    return flow;
+}
+
+void GasNetwork::maxFlow() const
+{
+    cout << "\n";
+    if (stations.size() < 2)
+    {
+        cout << "You need at least 2 Compression stations to calculate the flow.\n\n";
+        return;
+    }
+
+    Graph g = buildGraph();
+    if (!g.hasEdges)
+    {
+        cout << "There are no connections in the network.\n\n";
+        return;
+    }
+
+    int source = inputInt(cin, "Enter the id of the source CS: ", 1, CS::getMaxID());
+    int sink = inputInt(cin, "Enter the id of the sink CS: ", 1, CS::getMaxID());
+    if (!checkEnds(source, sink))
+    {
+        cout << "\n";
+        return;
+    }
+
+    int flow = edmondsKarp(g.capacity, source, sink);
+    cout << "\nMaximum flow from CS " << source << " to CS " << sink << ": " << flow << "\n\n";
 }
 
 void GasNetwork::disconnect()

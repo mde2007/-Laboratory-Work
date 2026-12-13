@@ -9,11 +9,11 @@
 
 struct Graph
 {
-    std::map<int, int> inDegree;               
-    std::map<int, std::vector<int>> adj;      
+    std::map<int, int> inDegree;
+    std::map<int, std::vector<int>> adj;
+    std::map<int, std::map<int, int>> capacity;
     bool hasEdges = false;
 };
-
 
 class GasNetwork
 {
@@ -56,4 +56,5 @@ public:
     void connect();
     void disconnect();
     void topologicalSort() const;
+    void maxFlow() const;
 };

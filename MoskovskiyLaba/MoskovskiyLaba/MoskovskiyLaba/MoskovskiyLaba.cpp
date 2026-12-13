@@ -21,6 +21,7 @@ void launching()
     cout << "8 - Topological sort\n";
     cout << "9 - Disconnect pipe\n";
     cout << "0 - Exit\n";
+    cout << "10 - Max flow\n";
 }
 
 int main()
@@ -36,7 +37,7 @@ int main()
     while (true)
     {
         launching();
-        int choice = inputInt(cin, "Enter a number to execute a command: ", 0, 9);
+        int choice = inputInt(cin, "Enter a number to execute a command: ", 0, 10);
 
         switch (choice)
         {
@@ -68,6 +69,9 @@ int main()
             break;
         case 9:
             network.disconnect();
+            break;
+        case 10:
+            network.maxFlow();
             break;
         }
     }

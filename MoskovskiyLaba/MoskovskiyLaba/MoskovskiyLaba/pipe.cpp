@@ -2,6 +2,7 @@
 #include "Checks.h"
 #include <stdexcept>
 #include <string>
+#include <cmath>
 
 namespace
 {
@@ -16,7 +17,7 @@ namespace
     int parseInt(const std::string& s, const char* field)
     {
         std::size_t pos = 0;
-        int v = std::stoi(s, &pos);          // бросит invalid_argument / out_of_range
+        int v = std::stoi(s, &pos);
         if (pos != s.size())
             throw std::runtime_error(std::string("Invalid value of ") + field);
         return v;
@@ -54,6 +55,15 @@ int Pipe::getEndCS() const { return endCS; }
 bool Pipe::isConnected() const { return startCS != 0 && endCS != 0; }
 void Pipe::connect(int from, int to) { startCS = from; endCS = to; }
 void Pipe::disconnect() { startCS = 0; endCS = 0; }
+
+int Pipe::getCapacity() const
+{
+    if (!working || length <= 0) return 0;
+
+    constexpr double K = 10000.0;
+    double d = diameter / 1000.0; 
+    return static_cast<int>(std::lround(K * std::sqrt(std::pow(d, 5) / length)));
+}
 
 void Pipe::inputWithDiameter(std::istream& in, int diam)
 {
@@ -132,7 +142,6 @@ std::ifstream& operator>>(std::ifstream& in, Pipe& p)
     if (from != 0 && from == to)
         throw std::runtime_error("Pipe entry and exit CS are the same");
 
-    // Присваиваем только после успешной проверки всех полей
     p.name = name;
     p.length = length;
     p.diameter = diameter;
