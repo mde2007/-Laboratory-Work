@@ -1,5 +1,36 @@
 #include "pipe.h"
 #include "Checks.h"
+#include <stdexcept>
+#include <string>
+
+namespace
+{
+    std::string readLine(std::istream& in)
+    {
+        std::string line;
+        if (!std::getline(in, line))
+            throw std::runtime_error("Unexpected end of file");
+        return line;
+    }
+
+    int parseInt(const std::string& s, const char* field)
+    {
+        std::size_t pos = 0;
+        int v = std::stoi(s, &pos);          // бросит invalid_argument / out_of_range
+        if (pos != s.size())
+            throw std::runtime_error(std::string("Invalid value of ") + field);
+        return v;
+    }
+
+    double parseDouble(const std::string& s, const char* field)
+    {
+        std::size_t pos = 0;
+        double v = std::stod(s, &pos);
+        if (pos != s.size())
+            throw std::runtime_error(std::string("Invalid value of ") + field);
+        return v;
+    }
+}
 
 int Pipe::MaxID = 0;
 
@@ -68,27 +99,45 @@ std::ofstream& operator<<(std::ofstream& out, const Pipe& p)
         << p.name << "\n"
         << p.length << "\n"
         << p.diameter << "\n"
-        << p.working << "\n";
+        << p.working << "\n"
+        << p.startCS << "\n"
+        << p.endCS << "\n";
     return out;
 }
 
 std::ifstream& operator>>(std::ifstream& in, Pipe& p)
 {
-    std::string line;
+    std::string name = readLine(in);
+    if (name.empty())
+        throw std::runtime_error("Empty pipe name");
 
-    if (!std::getline(in, p.name)) return in;
+    double length = parseDouble(readLine(in), "pipe length");
+    if (length <= 0)
+        throw std::runtime_error("Pipe length must be positive");
 
-    if (!std::getline(in, line)) return in;
-    p.length = std::stod(line);
+    int diameter = parseInt(readLine(in), "pipe diameter");
+    if (diameter != 500 && diameter != 700 && diameter != 1000 && diameter != 1400)
+        throw std::runtime_error("Invalid pipe diameter");
 
-    if (!std::getline(in, line)) return in;
-    p.diameter = std::stoi(line);
+    int working = parseInt(readLine(in), "pipe status");
+    if (working != 0 && working != 1)
+        throw std::runtime_error("Invalid pipe status");
 
-    if (!std::getline(in, line)) return in;
-    p.working = (std::stoi(line) != 0);
+    int from = parseInt(readLine(in), "pipe entry CS");
+    int to = parseInt(readLine(in), "pipe exit CS");
+    if (from < 0 || to < 0)
+        throw std::runtime_error("Negative CS id in pipe");
+    if ((from == 0) != (to == 0))
+        throw std::runtime_error("Pipe has only one end connected");
+    if (from != 0 && from == to)
+        throw std::runtime_error("Pipe entry and exit CS are the same");
 
-    p.startCS = 0;
-    p.endCS = 0;
-
+    // Присваиваем только после успешной проверки всех полей
+    p.name = name;
+    p.length = length;
+    p.diameter = diameter;
+    p.working = (working == 1);
+    p.startCS = from;
+    p.endCS = to;
     return in;
 }

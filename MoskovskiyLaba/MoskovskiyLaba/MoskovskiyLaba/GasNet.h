@@ -1,9 +1,19 @@
 #pragma once
 #include <unordered_map>
+#include <map>
 #include <vector>
 #include <string>
 #include "pipe.h"
 #include "CS.h"
+
+
+struct Graph
+{
+    std::map<int, int> inDegree;               
+    std::map<int, std::vector<int>> adj;      
+    bool hasEdges = false;
+};
+
 
 class GasNetwork
 {
@@ -34,6 +44,7 @@ class GasNetwork
 
     int findFreePipe(int diameter) const;
     bool checkEnds(int from, int to) const;
+    Graph buildGraph() const;
 
 public:
     void addPipe();

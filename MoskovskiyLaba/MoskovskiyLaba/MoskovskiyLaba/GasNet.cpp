@@ -219,8 +219,6 @@ void GasNetwork::deleteCS(int id)
         cout << "CS with id " << id << " not found.\n";
         return;
     }
-
-    // Трубы, подключённые к удалённой КС, отключаем от сети
     for (auto& [pid, p] : pipes)
     {
         if (p.isConnected() && (p.getStartCS() == id || p.getEndCS() == id))
@@ -392,6 +390,10 @@ void GasNetwork::load()
                 maxCsId = max(maxCsId, s.getId());
             }
         }
+        for (const auto& [id, p] : pipes)
+            if (p.isConnected() &&
+                (!stations.count(p.getStartCS()) || !stations.count(p.getEndCS())))
+                throw runtime_error("Pipe refers to a non-existent CS");
     }
     catch (const exception&)
     {
@@ -472,7 +474,6 @@ void GasNetwork::connect()
         return;
     }
 
-    // Свободной трубы нет - создаём новую с нужным диаметром
     cout << "No free pipe with diameter " << diameter << ". Creating a new pipe.\n";
     Pipe p;
     p.inputWithDiameter(cin, diameter);
@@ -481,6 +482,23 @@ void GasNetwork::connect()
     pipes.emplace(newId, p);
     cout << "Pipe " << newId << " created and connects CS " << from << " -> CS " << to << ".\n\n";
 }
+
+Graph GasNetwork::buildGraph() const
+{
+    Graph g;
+    for (const auto& [id, s] : stations)
+        g.inDegree[id] = 0;
+
+    for (const auto& [id, p] : pipes)
+    {
+        if (!p.isConnected()) continue;
+        g.adj[p.getStartCS()].push_back(p.getEndCS());
+        ++g.inDegree[p.getEndCS()];
+        g.hasEdges = true;
+    }
+    return g;
+}
+
 
 void GasNetwork::topologicalSort() const
 {
@@ -491,29 +509,16 @@ void GasNetwork::topologicalSort() const
         return;
     }
 
-    map<int, int> inDegree;                 // map - чтобы порядок был по возрастанию id
-    map<int, vector<int>> adj;
-    for (const auto& [id, s] : stations)
-        inDegree[id] = 0;
+    Graph g = buildGraph();
 
-    bool hasEdges = false;
-    for (const auto& [id, p] : pipes)
-    {
-        if (!p.isConnected()) continue;
-        adj[p.getStartCS()].push_back(p.getEndCS());
-        ++inDegree[p.getEndCS()];
-        hasEdges = true;
-    }
-
-    if (!hasEdges)
+    if (!g.hasEdges)
     {
         cout << "There are no connections in the network.\n\n";
         return;
     }
 
-    // Алгоритм Кана
     priority_queue<int, vector<int>, greater<int>> q;
-    for (const auto& [id, deg] : inDegree)
+    for (const auto& [id, deg] : g.inDegree)
         if (deg == 0)
             q.push(id);
 
@@ -523,8 +528,8 @@ void GasNetwork::topologicalSort() const
         int v = q.top();
         q.pop();
         order.push_back(v);
-        for (int to : adj[v])
-            if (--inDegree[to] == 0)
+        for (int to : g.adj[v])
+            if (--g.inDegree[to] == 0)
                 q.push(to);
     }
 
