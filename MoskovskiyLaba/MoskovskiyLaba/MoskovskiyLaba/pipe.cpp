@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <cmath>
+#include <limits>
 
 namespace
 {
@@ -63,6 +64,10 @@ int Pipe::getCapacity() const
     constexpr double K = 10000.0;
     double d = diameter / 1000.0; 
     return static_cast<int>(std::lround(K * std::sqrt(std::pow(d, 5) / length)));
+}
+double Pipe::getWeight() const
+{
+    return working ? length : std::numeric_limits<double>::infinity();
 }
 
 void Pipe::inputWithDiameter(std::istream& in, int diam)

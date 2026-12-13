@@ -9,6 +9,7 @@
 
 struct Graph
 {
+    std::map<int, std::map<int, double>> weight;
     std::map<int, int> inDegree;
     std::map<int, std::vector<int>> adj;
     std::map<int, std::map<int, int>> capacity;
@@ -57,4 +58,5 @@ public:
     void disconnect();
     void topologicalSort() const;
     void maxFlow() const;
+    void shortestPath() const;
 };

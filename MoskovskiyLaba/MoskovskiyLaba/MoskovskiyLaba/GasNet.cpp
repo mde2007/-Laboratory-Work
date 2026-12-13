@@ -497,6 +497,11 @@ Graph GasNetwork::buildGraph() const
         g.capacity[p.getStartCS()][p.getEndCS()] += p.getCapacity();  
         ++g.inDegree[p.getEndCS()];
         g.hasEdges = true;
+        double w = p.getWeight();
+        auto& cell = g.weight[p.getStartCS()];
+        auto it = cell.find(p.getEndCS());
+        if (it == cell.end() || w < it->second)
+            cell[p.getEndCS()] = w;
     }
     return g;
 }
@@ -621,6 +626,87 @@ void GasNetwork::maxFlow() const
     cout << "\nMaximum flow from CS " << source << " to CS " << sink << ": " << flow << "\n\n";
 }
 
+static pair<double, vector<int>> dijkstra(const map<int, map<int, double>>& weight,
+    int source, int sink)
+{
+    map<int, double> dist;
+    map<int, int> parent;
+    dist[source] = 0.0;
+
+    using Item = pair<double, int>;                     
+    priority_queue<Item, vector<Item>, greater<Item>> q;
+    q.push({ 0.0, source });
+
+    while (!q.empty())
+    {
+        auto [d, u] = q.top();
+        q.pop();
+        if (d > dist[u]) continue;                    
+        if (u == sink) break;
+
+        auto row = weight.find(u);
+        if (row == weight.end()) continue;
+
+        for (const auto& [v, w] : row->second)
+        {
+            if (isinf(w)) continue;                   
+            double nd = d + w;
+            if (!dist.count(v) || nd < dist[v])
+            {
+                dist[v] = nd;
+                parent[v] = u;
+                q.push({ nd, v });
+            }
+        }
+    }
+
+    if (!dist.count(sink))
+        return { 0.0, {} };
+
+    vector<int> path;
+    for (int v = sink; v != source; v = parent.at(v))
+        path.push_back(v);
+    path.push_back(source);
+    reverse(path.begin(), path.end());
+    return { dist[sink], path };
+}
+
+void GasNetwork::shortestPath() const
+{
+    cout << "\n";
+    if (stations.size() < 2)
+    {
+        cout << "You need at least 2 Compression stations to find a path.\n\n";
+        return;
+    }
+
+    Graph g = buildGraph();
+    if (!g.hasEdges)
+    {
+        cout << "There are no connections in the network.\n\n";
+        return;
+    }
+
+    int from = inputInt(cin, "Enter the id of the start CS: ", 1, CS::getMaxID());
+    int to = inputInt(cin, "Enter the id of the end CS: ", 1, CS::getMaxID());
+    if (!checkEnds(from, to))
+    {
+        cout << "\n";
+        return;
+    }
+
+    auto [length, path] = dijkstra(g.weight, from, to);
+    if (path.empty())
+    {
+        cout << "\nThere is no path from CS " << from << " to CS " << to << ".\n\n";
+        return;
+    }
+
+    cout << "\nShortest path (" << length << " km):\n";
+    for (size_t i = 0; i < path.size(); ++i)
+        cout << path[i] << (i + 1 < path.size() ? " -> " : "\n");
+    cout << "\n";
+}
 void GasNetwork::disconnect()
 {
     cout << "\n";

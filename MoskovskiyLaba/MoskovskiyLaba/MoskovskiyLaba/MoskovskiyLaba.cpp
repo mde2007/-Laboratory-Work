@@ -22,6 +22,7 @@ void launching()
     cout << "9 - Disconnect pipe\n";
     cout << "0 - Exit\n";
     cout << "10 - Max flow\n";
+    cout << "11 - Shortest path\n";
 }
 
 int main()
@@ -37,7 +38,7 @@ int main()
     while (true)
     {
         launching();
-        int choice = inputInt(cin, "Enter a number to execute a command: ", 0, 10);
+        int choice = inputInt(cin, "Enter a number to execute a command: ", 0, 11);
 
         switch (choice)
         {
@@ -72,6 +73,9 @@ int main()
             break;
         case 10:
             network.maxFlow();
+            break;
+        case 11:
+            network.shortestPath();
             break;
         }
     }

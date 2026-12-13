@@ -34,6 +34,7 @@ public:
 
     int getStartCS() const;
     int getEndCS() const;
+    double getWeight() const;
     int getCapacity() const;
     bool isConnected() const;
     void connect(int from, int to);
